@@ -191,14 +191,13 @@
                 'stroke-width': 0.7, 'stroke-dasharray': isTrig ? '3 2.5' : '1 3'
             }));
             labels.push({
-                y: yy, pri: isTrig ? 0 : 1, text: (l.n === 'Pivot' ? 'PIVOT' : l.n) + ' ' + fmt(l.v, 0),
+                y: yy, v: l.v, pri: isTrig ? 0 : 1, text: (l.n === 'Pivot' ? 'PIVOT' : l.n) + ' ' + fmt(l.v, 0),
                 fill: isTrig ? LABEL : AXIS, weight: isTrig ? 600 : 400
             });
         });
         if (!isCondor) {
-            labels.push({ y: yE0, pri: -3, text: 'ENT ' + fmt(entryP, d), fill: LABEL, weight: 600 });
-            if (stopIn) labels.push({ y: yS, pri: -2, text: 'STP ' + fmt(stopP, d), fill: DOWN, weight: 600 });
-            if (targetIn) labels.push({ y: yT, pri: -1, text: 'TGT ' + fmt(targetP, d), fill: UP, weight: 600 });
+            if (stopIn) labels.push({ y: yS, v: stopP, pri: -2, text: 'STP ' + fmt(stopP, d), fill: DOWN, weight: 600 });
+            if (targetIn) labels.push({ y: yT, v: targetP, pri: -1, text: 'TGT ' + fmt(targetP, d), fill: UP, weight: 600 });
         }
 
         /* candles */
@@ -261,14 +260,18 @@
         /* the right-hand axis: one hairline, a few ticks, and the level labels in the gutter */
         g.appendChild(el('line', { x1: PW + 0.5, x2: PW + 0.5, y1: 0, y2: MH, stroke: HAIR, 'stroke-width': 0.8 }));
         var step = (hi - lo) / 4;
+        var named = {};
+        labels.forEach(function (l) { var p2 = l.text.split(' '); named[p2[p2.length - 1]] = 1; });
         for (var t = lo + step; t < hi - step * 0.4; t += step) {
-            labels.push({ y: y(t), pri: 3, text: fmt(t, d), fill: AXIS, weight: 400, tick: true });
+            var ty = y(t);
+            if (named[fmt(t, d)]) continue;          /* a tick that prints the same number as a named level adds nothing */
+            labels.push({ y: ty, pri: 3, text: fmt(t, d), fill: AXIS, weight: 400, tick: true });
         }
         labels.sort(function (a, b) { return a.pri - b.pri || a.y - b.y; });
         var placed = [];
         labels.forEach(function (l) {
             if (l.y < 3 || l.y > MH - 3) return;
-            for (var q = 0; q < placed.length; q++) if (Math.abs(placed[q] - l.y) < 10.5) return;
+            for (var q = 0; q < placed.length; q++) if (Math.abs(placed[q] - l.y) < 15) return;
             placed.push(l.y);
             if (l.tick) g.appendChild(el('line', { x1: PW + 1, x2: PW + 3, y1: l.y, y2: l.y, stroke: HAIR, 'stroke-width': 0.8 }));
             text(g, PW + 5, l.y + 2.4, l.text, { size: 6.5, fill: l.fill, weight: l.weight, ls: 0.02 });
