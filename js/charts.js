@@ -129,7 +129,7 @@
         var w = windowFor(card, revealed);
         var bars = w.bars, startA = w.startA, endA = w.endA, aEntry = w.aEntry;
         var PW = MW - MGUT;
-        var n = Math.max(1, endA - startA);
+        var n = Math.max(1, endA - startA + 1);
         var slot = PW / n;
         var x = function (i) { return (i - startA + 0.5) * slot; };
 
@@ -148,9 +148,9 @@
             hi = Math.max(hi, entryP, stopP);
         }
         var span = hi - lo || 1;
-        var targetIn = !isCondor && targetP <= hi + span * 0.30;
-        var stopIn = !isCondor && stopP >= lo - span * 0.22;
-        if (targetIn) hi = Math.max(hi, targetP);
+        var targetIn = !isCondor && targetP >= lo - span * 0.30 && targetP <= hi + span * 0.30;
+        var stopIn = !isCondor && stopP >= lo - span * 0.22 && stopP <= hi + span * 0.22;
+        if (targetIn) { hi = Math.max(hi, targetP); lo = Math.min(lo, targetP); }
         if (stopIn) lo = Math.min(lo, stopP);
         (card.levels5 || []).forEach(function (l) {
             if (l.v > lo - span * 0.12 && l.v < hi + span * 0.12) { lo = Math.min(lo, l.v); hi = Math.max(hi, l.v); }
@@ -170,11 +170,11 @@
             var xR = (revealed && sameDay && typeof card.exitIdx === 'number') ? x(Math.min(endA, Math.floor(card.exitIdx / 5))) : PW;
             var yE = y(entryP), yS = y(stopP), yT = y(targetP);
             g.appendChild(el('rect', {
-                x: xE, y: Math.min(yE, yT), width: Math.max(2, xR - xE), height: Math.max(1, Math.abs(Math.min(yE, yT) - yE)),
+                x: xE, y: Math.min(yE, yT), width: Math.max(2, xR - xE), height: Math.max(1, Math.abs(yT - yE)),
                 fill: REWARD_FILL, stroke: REWARD_EDGE, 'stroke-width': 0.6
             }));
             g.appendChild(el('rect', {
-                x: xE, y: Math.min(yE, yS), width: Math.max(2, xR - xE), height: Math.max(1, Math.abs(Math.min(yE, yS) - yE)),
+                x: xE, y: Math.min(yE, yS), width: Math.max(2, xR - xE), height: Math.max(1, Math.abs(yS - yE)),
                 fill: RISK_FILL, stroke: RISK_EDGE, 'stroke-width': 0.6
             }));
         }
@@ -226,8 +226,8 @@
             if (Math.abs(yS - ey) >= 26) text(g, PW - 4, riskTop, 'Risk  Rs ' + rupees(card.riskRs), { fill: DOWN, weight: 600, anchor: 'end', size: 7 });
             if (targetIn) {
                 if (Math.abs(yT - ey) >= 26) text(g, PW - 4, yT + 9, 'Reward  Rs ' + rupees(card.rewardRs), { fill: UP, weight: 600, anchor: 'end', size: 7 });
-            } else chevron(g, PW, true, 'TGT ' + fmt(targetP, d) + '  ·  ' + rr, UP);
-            if (!stopIn) chevron(g, PW, false, 'STP ' + fmt(stopP, d), DOWN);
+            } else chevron(g, PW, targetP > entryP, 'TGT ' + fmt(targetP, d) + '  ·  ' + rr, UP);
+            if (!stopIn) chevron(g, PW, stopP > entryP, 'STP ' + fmt(stopP, d), DOWN);
             /* the R multiple sits on the far side of the entry from its pill */
             var rrY = card.side === 'SELL'
                 ? Math.max(Math.min(yS - 8, ey + 16), MTOP + 10)
@@ -248,7 +248,7 @@
             g.appendChild(el('line', { x1: sx, x2: sx, y1: MTOP - 4, y2: MH - MBOT, stroke: 'rgba(255,255,255,0.26)', 'stroke-width': 0.8, 'stroke-dasharray': '2 2.5' }));
             text(g, sx + 4, MTOP + 6, 'Sold  ' + card.entryTime, { size: 7.4, weight: 600 });
             if (revealed) {
-                var bx = x(Math.min(endA, Math.floor(card.exitIdx / 5)));
+                var bx = x(Math.min(endA, Math.floor((typeof card.exitIdx === 'number' ? card.exitIdx : card.entryIdx) / 5)));
                 g.appendChild(el('line', { x1: bx, x2: bx, y1: MTOP - 4, y2: MH - MBOT, stroke: 'rgba(255,255,255,0.26)', 'stroke-width': 0.8, 'stroke-dasharray': '2 2.5' }));
                 text(g, bx - 4, MTOP + 16, 'Bought back  ' + card.exitTime, { size: 7.4, weight: 600, anchor: 'end' });
             }
@@ -348,7 +348,7 @@
         if (!bars || !bars.length) return;
         var i0 = Math.max(0, card.exitWindow[0] - 20 - bars[0][0]);
         var i1 = bars.length - 1;
-        var n = Math.max(1, i1 - i0);
+        var n = Math.max(1, i1 - i0 + 1);
         var slot = (EW - EGUT) / n;
         var lo = Infinity, hi = -Infinity;
         for (var i = i0; i <= i1; i++) { lo = Math.min(lo, bars[i][3]); hi = Math.max(hi, bars[i][2]); }
