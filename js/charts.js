@@ -161,6 +161,7 @@
         var d = (hi - lo) < 8 ? 2 : 0;
 
         var g = el('g');
+        var yE0 = isCondor ? 0 : y(entryP);
 
         /* reward and risk bands sit behind the candles */
         if (!isCondor && typeof card.entry === 'number') {
@@ -195,7 +196,8 @@
             });
         });
         if (!isCondor) {
-            if (stopIn) labels.push({ y: yS, pri: -1, text: 'STP ' + fmt(stopP, d), fill: DOWN, weight: 600 });
+            labels.push({ y: yE0, pri: -3, text: 'ENT ' + fmt(entryP, d), fill: LABEL, weight: 600 });
+            if (stopIn) labels.push({ y: yS, pri: -2, text: 'STP ' + fmt(stopP, d), fill: DOWN, weight: 600 });
             if (targetIn) labels.push({ y: yT, pri: -1, text: 'TGT ' + fmt(targetP, d), fill: UP, weight: 600 });
         }
 
@@ -221,12 +223,17 @@
             if (targetIn) g.appendChild(el('line', { x1: ex, x2: PW, y1: yT, y2: yT, stroke: REWARD_EDGE, 'stroke-width': 0.6 }));
 
             var rr = (card.rewardRs / card.riskRs).toFixed(2) + 'R';
-            text(g, PW - 4, (ey + Math.min(yS, MH - MBOT)) / 2 + 2.4, 'Risk  Rs ' + rupees(card.riskRs), { fill: DOWN, weight: 600, anchor: 'end', size: 7 });
-            if (targetIn) text(g, PW - 4, yT - 3, 'Reward  Rs ' + rupees(card.rewardRs), { fill: UP, weight: 600, anchor: 'end', size: 7 });
-            else chevron(g, PW, true, 'TGT ' + fmt(targetP, d) + '  ·  ' + rr, UP);
+            var riskTop = yS > ey ? yS - 4 : ey + 12;
+            if (Math.abs(yS - ey) >= 26) text(g, PW - 4, riskTop, 'Risk  Rs ' + rupees(card.riskRs), { fill: DOWN, weight: 600, anchor: 'end', size: 7 });
+            if (targetIn) {
+                if (Math.abs(yT - ey) >= 26) text(g, PW - 4, yT + 9, 'Reward  Rs ' + rupees(card.rewardRs), { fill: UP, weight: 600, anchor: 'end', size: 7 });
+            } else chevron(g, PW, true, 'TGT ' + fmt(targetP, d) + '  ·  ' + rr, UP);
             if (!stopIn) chevron(g, PW, false, 'STP ' + fmt(stopP, d), DOWN);
-            var rrY = targetIn ? Math.min(yT + 9, ey - 6) : MTOP + 10;
-            text(g, ex + 5, Math.max(rrY, MTOP + 8), rr, { size: 8.4, weight: 700, fill: LABEL });
+            /* the R multiple sits on the far side of the entry from its pill */
+            var rrY = card.side === 'SELL'
+                ? Math.max(Math.min(yS - 8, ey + 16), MTOP + 10)
+                : Math.max(Math.min(yT + 9, ey - 8), MTOP + 10);
+            text(g, ex + 5, rrY, rr, { size: 8.4, weight: 700, fill: LABEL });
 
             badge(g, ex, y(bars[aEntry][3]), 'below', card.side === 'BUY' ? 'BUY' : 'SELL',
                 fmt(card.entry, d), card.entryTime, card.trigger, PW, MH - MBOT);
@@ -261,7 +268,7 @@
         var placed = [];
         labels.forEach(function (l) {
             if (l.y < 3 || l.y > MH - 3) return;
-            for (var q = 0; q < placed.length; q++) if (Math.abs(placed[q] - l.y) < 7.5) return;
+            for (var q = 0; q < placed.length; q++) if (Math.abs(placed[q] - l.y) < 10.5) return;
             placed.push(l.y);
             if (l.tick) g.appendChild(el('line', { x1: PW + 1, x2: PW + 3, y1: l.y, y2: l.y, stroke: HAIR, 'stroke-width': 0.8 }));
             text(g, PW + 5, l.y + 2.4, l.text, { size: 6.5, fill: l.fill, weight: l.weight, ls: 0.02 });
